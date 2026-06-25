@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ঠিকানা গ্যাস বিল ক্যালকুলেটর</title>
+<style>
+
+  input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ঠিকানা — Premium Gas Bill Splash  /  v2.0
+   Mathematical Gas Universe · 3D Orbital System
+   Pure HTML / CSS / JS · No Libraries
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #020c1b;
+  font-family: 'Hind Siliguri', sans-serif;
+}
+
+/* ─── placeholder app behind splash ─── */
+#app {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(160deg, #0f172a, #1e1b4b);
+  color: rgba(255,255,255,.35);
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: 18px;
+}
+
+/* ─────────────────────────────────────────────────────
+   SPLASH WRAPPER
+───────────────────────────────────────────────────── */
+#splash {
+  position: fixed; inset: 0; z-index: 99999;
+  background: #020c1b;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  overflow: hidden;
+  transition: opacity .95s cubic-bezier(.4,0,.2,1);
+}
+
+/* subtle dot-grid atmosphere */
+#splash::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+/* deep-edge vignette — keeps focus on centre */
+#splash::after {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none; z-index: 90;
+  background: radial-gradient(ellipse 70% 65% at 50% 48%,
+    transparent 0%, rgba(2,8,23,.68) 100%);
+}
+
+/* ─────────────────────────────────────────────────────
+   PARTICLE CANVAS
+───────────────────────────────────────────────────── */
+#s-cvs {
+  position: absolute; inset: 0;
+  pointer-events: none;
+}
+
+/* ─────────────────────────────────────────────────────
+   AURORA ATMOSPHERE
+───────────────────────────────────────────────────── */
+.s-au {
+  position: absolute; border-radius: 50%;
+  pointer-events: none; filter: blur(105px);
+  opacity: 0;
+}
+
+.s-au-1 {
+  width: clamp(340px, 55vw, 700px);
+  height: clamp(340px, 55vw, 700px);
+  top: -22%; left: -13%;
+  background: radial-gradient(circle, rgba(29,78,216,.28) 0%, transparent 65%);
+  animation: auIn 1.5s ease .08s both, auD1 28s ease-in-out 1.6s infinite;
+}
+.s-au-2 {
+  width: clamp(290px, 46vw, 580px);
+  height: clamp(290px, 46vw, 580px);
+  bottom: -18%; right: -10%;
+  background: radial-gradient(circle, rgba(109,40,217,.24) 0%, transparent 65%);
+  animation: auIn 1.5s ease .2s both, auD2 34s ease-in-out 1.7s infinite;
+}
+.s-au-3 {
+  width: clamp(230px, 38vw, 480px);
+  height: clamp(230px, 38vw, 480px);
+  top: 36%; right: 3%;
+  background: radial-gradient(circle, rgba(6,148,162,.19) 0%, transparent 65%);
+  animation: auIn 1.5s ease .34s both, auD3 22s ease-in-out 1.84s infinite;
+}
+.s-au-4 {
+  width: clamp(170px, 28vw, 350px);
+  height: clamp(170px, 28vw, 350px);
+  top: 54%; left: 3%;
+  background: radial-gradient(circle, rgba(59,130,246,.13) 0%, transparent 65%);
+  animation: auIn 1.5s ease .48s both, auD2 21s ease-in-out 1.98s infinite reverse;
+}
+
+@keyframes auIn {
+  from { opacity: 0; transform: scale(.82); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes auD1 {
+  0%,100% { transform: translate(0,0) scale(1); }
+  33%     { transform: translate(24px,-18px) scale(1.03); }
+  66%     { transform: translate(-15px,22px) scale(.98); }
+}
+@keyframes auD2 {
+  0%,100% { transform: translate(0,0); }
+  50%     { transform: translate(-22px,-28px) scale(1.05); }
+}
+@keyframes auD3 {
+  0%,100% { transform: translate(0,0); }
+  40%     { transform: translate(-30px,15px); }
+  75%     { transform: translate(18px,-9px); }
+}
+
+/* ─────────────────────────────────────────────────────
+   ORBITAL SCENE (JS populates token divs here)
+───────────────────────────────────────────────────── */
+.s-scene {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ─────────────────────────────────────────────────────
+   TOKEN CHIP  (glassmorphism data pill)
+───────────────────────────────────────────────────── */
+.s-tok {
+  position: absolute;
+  left: 50%; top: 50%;
+  font-family: 'Space Mono', 'Courier New', monospace;
+  font-weight: 400;
+  white-space: nowrap;
+  letter-spacing: .25px;
+  padding: 4px 11px;
+  border-radius: 5px;
+  background: rgba(6, 16, 40, .72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255,255,255,.09);
+  pointer-events: none;
+  will-change: transform, opacity;
+  user-select: none;
+  transition: border-color .3s ease;
+}
+
+/* ─────────────────────────────────────────────────────
+   CORE ENERGY SYSTEM
+───────────────────────────────────────────────────── */
+.s-core {
+  position: relative; z-index: 200; flex-shrink: 0;
+  width: 228px; height: 228px;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  animation: coreIn 1s cubic-bezier(.34,1.5,.64,1) .18s both;
+}
+
+@keyframes coreIn {
+  from { opacity: 0; transform: scale(.28); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ambient halo */
+.s-halo {
+  position: absolute; inset: -58px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(59,130,246,.16) 0%,
+    rgba(109,40,217,.09) 52%,
+    transparent 72%
+  );
+  animation: haloPulse 3.8s ease-in-out infinite;
+}
+@keyframes haloPulse {
+  0%,100% { transform: scale(1); opacity: .78; }
+  50%     { transform: scale(1.22); opacity: 1; }
+}
+
+/* secondary bloom */
+.s-bloom {
+  position: absolute; inset: -80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59,130,246,.05) 0%, transparent 65%);
+  animation: haloPulse 5s ease-in-out .8s infinite reverse;
+}
+
+/* energy rings */
+.s-er {
+  position: absolute; border-radius: 50%; border-style: solid;
+}
+.s-er1 { inset: -6px;  border-width: 1px; border-color: rgba(96,165,250,.35);  animation: espin  8s linear infinite; }
+.s-er2 { inset:-23px;  border-width: 1px; border-color: rgba(167,139,250,.24); animation: espin 14s linear infinite reverse; }
+.s-er3 { inset:-42px;  border-width: 1px; border-color: rgba(34,211,238,.15);  animation: espin 23s linear infinite; }
+
+/* orbiting dot on each ring — placed at top, rotates with parent */
+.s-er::before {
+  content: ''; position: absolute; border-radius: 50%;
+  top: -4px; left: 50%; transform: translateX(-50%);
+}
+.s-er1::before { width: 8px; height: 8px; background: #60a5fa; box-shadow: 0 0 14px 4px rgba(96,165,250,.8); }
+.s-er2::before { width: 6px; height: 6px; background: #a78bfa; box-shadow: 0 0 10px 3px rgba(167,139,250,.7); }
+.s-er3::before { width: 4px; height: 4px; background: #22d3ee; box-shadow: 0 0  9px 2px rgba(34,211,238,.65); }
+
+/* second opposing dot on ring 1 */
+.s-er1::after {
+  content: ''; position: absolute; border-radius: 50%;
+  bottom: -3px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px;
+  background: #c4b5fd; box-shadow: 0 0 7px 1px rgba(196,181,253,.55);
+}
+
+@keyframes espin {
+  from { transform: rotate(0); }
+  to   { transform: rotate(360deg); }
+}
+
+/* core sphere */
+.s-sph {
+  position: relative;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: linear-gradient(148deg, #0c1d50 0%, #1e1b4b 46%, #30105e 80%, #0c1d50 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow:
+    0 0 0 1.5px rgba(255,255,255,.1),
+    0 0 36px rgba(59,130,246,.68),
+    0 0 72px rgba(109,40,217,.42),
+    0 0 108px rgba(59,130,246,.16),
+    inset 0 1px 0 rgba(255,255,255,.2),
+    inset 0 0 32px rgba(59,130,246,.15);
+  animation: sphPulse 3.8s ease-in-out .5s infinite;
+}
+
+@keyframes sphPulse {
+  0%,100% {
+    box-shadow:
+      0 0 0 1.5px rgba(255,255,255,.1),
+      0 0 36px rgba(59,130,246,.68),
+      0 0 72px rgba(109,40,217,.42),
+      0 0 108px rgba(59,130,246,.16),
+      inset 0 1px 0 rgba(255,255,255,.2),
+      inset 0 0 32px rgba(59,130,246,.15);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1.5px rgba(255,255,255,.16),
+      0 0 54px rgba(59,130,246,.84),
+      0 0 108px rgba(109,40,217,.56),
+      0 0 160px rgba(59,130,246,.22),
+      inset 0 1px 0 rgba(255,255,255,.26),
+      inset 0 0 48px rgba(59,130,246,.24);
+  }
+}
+
+/* glass specular highlight */
+.s-sph::before {
+  content: '';
+  position: absolute; top: 11px; left: 17px;
+  width: 32px; height: 19px; border-radius: 50%;
+  background: rgba(255,255,255,.15);
+  filter: blur(4px);
+}
+
+/* icon inside sphere */
+.s-icon {
+  position: relative; z-index: 2;
+  filter: drop-shadow(0 0 14px rgba(147,197,253,.7));
+}
+
+/* ─────────────────────────────────────────────────────
+   BRAND
+───────────────────────────────────────────────────── */
+.s-brand {
+  position: relative; z-index: 200;
+  margin-top: 24px; text-align: center;
+  opacity: 0;
+  animation: brandIn .85s ease .62s both;
+}
+
+@keyframes brandIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.s-name {
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: clamp(36px, 5.4vw, 54px);
+  font-weight: 800;
+  letter-spacing: -.5px;
+  line-height: 1;
+  background: linear-gradient(128deg, #dbeafe 0%, #93c5fd 35%, #c4b5fd 72%, #dbeafe 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 28px rgba(147,197,253,.55));
+}
+
+.s-sub {
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: 10.5px; font-weight: 700;
+  color: rgba(148,163,184,.68);
+  letter-spacing: 4.5px;
+  text-transform: uppercase;
+  margin-top: 9px;
+}
+
+/* ─────────────────────────────────────────────────────
+   PROGRESS STRIP (bottom edge)
+───────────────────────────────────────────────────── */
+.s-strip {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 2px; background: rgba(255,255,255,.04);
+  overflow: hidden;
+}
+.s-strip-bar {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, transparent, #3b82f6 38%, #7c3aed 68%, transparent);
+  animation: stripFill 3.25s cubic-bezier(.4,0,.6,1) forwards;
+}
+@keyframes stripFill { from { width: 0; } to { width: 100%; } }
+
+.math{
+  position:absolute;
+  top:50%;
+  left:50%;
+  font-size:32px;
+  font-weight:700;
+  color:rgba(29,78,216,.18);
+  pointer-events:none;
+}
+
+.m1{animation:orbit 10s linear infinite;}
+.m2{animation:orbit 12s linear infinite reverse;}
+.m3{animation:orbit 14s linear infinite;}
+.m4{animation:orbit 16s linear infinite reverse;}
+.m5{animation:orbit 18s linear infinite;}
+.m6{animation:orbit 20s linear infinite reverse;}
+@keyframes ping {
+  0%   { transform:scale(1);   opacity:1; }
+  100% { transform:scale(1.5); opacity:0; }
+}
+@keyframes rise {
+  from { opacity:0; transform:translateY(28px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+@keyframes stepIn {
+  from { opacity:0; transform:translateX(-10px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+:root {
+  --bg:      #F8FAFC;
+  --card:    #FFFFFF;
+  --border:  #E5E7EB;
+
+  --blue:    #1D4ED8;
+  --blue-d:  #1E40AF;
+  --blue-l:  #F8FAFC;
+
+  --green:   #059669;
+  --green-d: #047857;
+  --green-l: #ECFDF5;
+
+  /* Main text colors */
+  --txt:     #000000;
+  --txt2:    #000000;
+  --txt3:    #000000;
+
+  --amber:   #B45309;
+  --amber-l: #FEF3C7;
+
+  --red:     #DC2626;
+  --red-l:   #FEF2F2;
+
+  --r20: 20px;
+  --r14: 14px;
+  --r10: 10px;
+  --r8: 8px;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { font-size:16px; scroll-behavior:smooth; }
+body {
+  font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  background:var(--bg); color:var(--txt); min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+.hdr {
+  background:linear-gradient(155deg,#081730 0%,#1A4FD6 65%,#2D6BEE 100%);
+  padding:40px 24px 58px; text-align:center; position:relative; overflow:hidden;
+}
+.hdr::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% -10%,rgba(120,160,255,.25) 0%,transparent 60%);
+}
+.hdr::after {
+  content:''; position:absolute; bottom:-2px; left:0; right:0; height:38px;
+  background:var(--bg); clip-path:ellipse(58% 100% at 50% 100%);
+}
+.logo {
+  position:relative; width:80px; height:80px; border-radius:50%;
+  background:rgba(255,255,255,.11); border:2px solid rgba(255,255,255,.2);
+  display:flex; align-items:center; justify-content:center;
+  margin:0 auto 18px; font-size:38px;
+}
+.hdr h1 { position:relative; font-size:26px; font-weight:800; color:#fff; letter-spacing:-.4px; margin-bottom:6px; }
+.hdr p  { position:relative; font-size:12px; color:rgba(255,255,255,.6); letter-spacing:1.8px; text-transform:uppercase; font-weight:500; }
+.wrap { max-width:540px; margin:0 auto; padding:0 16px 72px; }
+.card {
+  background:var(--card); border-radius:var(--r20);
+  box-shadow:0 1px 3px rgba(0,0,0,.05),0 8px 32px rgba(0,0,0,.08);
+  padding:26px; margin-bottom:14px;
+}
+.ctitle {
+  display:flex; align-items:center; gap:12px;
+  padding-bottom:12px; margin-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.ctico {
+  width:40px; height:40px; border-radius:var(--r10);
+  background:var(--blue-l); display:flex; align-items:center;
+  justify-content:center; font-size:20px; flex-shrink:0;
+}
+.cttx h3  { font-size:16px; font-weight:700; }
+.cttx small {
+  color: #000;
+  opacity: .7;
+}
+.field { margin-bottom:22px; }
+.field:last-of-type { margin-bottom:0; }
+.flabel { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.flabel-txt { font-size:14px; font-weight:600; color:#191970; display:flex; align-items:center; gap:6px; }
+.ftag { font-size:11px; padding:3px 10px; border-radius:20px; background:var(--amber-l); color:var(--amber); font-weight:700; }
+.finput {
+  width:100%; padding:15px 18px; font-size:22px; font-weight:700;
+  color:var(--txt); background:#F8FAFC;
+  border:2px solid var(--border); border-radius:var(--r14);
+  outline:none; transition:border-color .2s,box-shadow .2s,background .2s;
+  -webkit-appearance:none; appearance:none;
+}
+.finput::placeholder {
+  color: #9CA3AF;
+  font-size: 17px;
+  font-weight: 400;
+}
+.finput:focus { border-color:var(--blue); box-shadow:0 0 0 4px rgba(29,78,216,.10); background:#fff; }
+.fhint{
+    font-size:12px;
+    color:#6B7280;
+    margin-top:7px;
+}
+.err {
+  background:var(--red-l); border:1px solid #FECACA; color:var(--red);
+  border-radius:var(--r10); padding:12px 14px; font-size:14px; font-weight:500;
+  display:none; margin-top:14px; align-items:center; gap:8px;
+}
+.err.on { display:flex; }
+.btn-calc {
+  width:100%; margin-top:24px; padding:18px 24px;
+  background:linear-gradient(135deg,var(--blue),var(--blue-d));
+  color:#fff; font-size:18px; font-weight:700; border:none;
+  border-radius:var(--r14); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  box-shadow:0 4px 20px rgba(29,78,216,.35);
+  transition:transform .15s,box-shadow .15s; letter-spacing:.2px;
+}
+.btn-calc:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(29,78,216,.45); }
+.btn-calc:active { transform:translateY(0); }
+.results { display:none; }
+.results.on { display:block; animation:rise .45s cubic-bezier(.22,1,.36,1); }
+.rhero {
+  background:linear-gradient(150deg,#065F46 0%,#059669 55%,#0E7490 100%);
+  border-radius:var(--r20); padding:38px 24px; text-align:center;
+  margin-bottom:14px;
+  box-shadow:0 8px 36px rgba(5,150,105,.30);
+  position:relative; overflow:hidden;
+}
+.rhero::before {
+  content:''; position:absolute;
+  top:-50px; right:-50px; width:200px; height:200px; border-radius:50%;
+  background:rgba(255,255,255,.06);
+}
+.rhero::after {
+  content:''; position:absolute;
+  bottom:-40px; left:-40px; width:140px; height:140px; border-radius:50%;
+  background:rgba(255,255,255,.04);
+}
+.rh-lbl { position:relative; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:2.5px; color:rgba(255,255,255,.65); margin-bottom:10px; }
+.rh-val { position:relative; font-size:80px; font-weight:900; color:#fff; line-height:1; letter-spacing:-3px; margin-bottom:6px; }
+.rh-unit { position:relative; font-size:15px; color:rgba(255,255,255,.6); font-weight:400; }
+.rh-stats { position:relative; display:flex; margin-top:24px; background:rgba(255,255,255,.11); border-radius:var(--r14); overflow:hidden; }
+.rh-stat { flex:1; padding:14px 8px; text-align:center; border-right:1px solid rgba(255,255,255,.10); }
+.rh-stat:last-child { border-right:none; }
+.rh-sval { font-size:18px; font-weight:800; color:#fff; }
+.rh-slbl { font-size:10px; color:rgba(255,255,255,.55); text-transform:uppercase; letter-spacing:.5px; margin-top:3px; }
+.steps { list-style:none; }
+.step { display:flex; gap:16px; padding:10px 0; border-bottom:1px solid var(--border); animation:stepIn .35s ease both; }
+.step:last-child { border-bottom:none; padding-bottom:2px; }
+.step:nth-child(1){animation-delay:.05s} .step:nth-child(2){animation-delay:.10s}
+.step:nth-child(3){animation-delay:.15s} .step:nth-child(4){animation-delay:.20s}
+.snum{
+    width:42px;
+    height:42px;
+    min-width:42px;
+
+    border-radius:50%;
+
+    background:#F3F4F6;
+    color:#000;
+
+    font-size:20px;
+    font-weight:700;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    flex-shrink:0;
+    margin-top:2px;
+}
+
+.snum.fin{
+    background:#ECFDF5;
+    color:#059669;
+}
+.slbl{
+    font-size:13px;
+    font-weight:600;
+    color:#374151;
+    letter-spacing:.3px;
+    text-transform:none;
+}
+.sexpr {
+  color: #000;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+}
+.sres { font-size:18px; font-weight:800; color:var(--txt); }
+.sres.green { color:var(--green); font-size:22px; }
+.rcpt { font-family:'Consolas','Courier New',monospace; font-size:13.5px; background:#FAFAFA; border:1.5px dashed #C5D3E5; border-radius:var(--r14); padding:22px 18px; }
+.rcpt-head { text-align:center; font-weight:700; font-size:13px; letter-spacing:1.5px; color:var(--txt); margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed #C5D3E5; }
+.rrow { display:flex; justify-content:space-between; align-items:baseline; padding:5px 0; color:var(--txt2); border-bottom:1px dotted var(--border); }
+.rrow:last-child { border-bottom:none; }
+.rrow.bold { font-weight:700; color:var(--txt); font-size:15px; padding-top:10px; margin-top:4px; }
+.rrow.grn  { font-weight:700; color:var(--green); font-size:15px; }
+.btn-print {
+  width:100%; margin-top:14px; padding:14px 24px;
+  background:#F1F5F9; color:var(--txt2); font-size:15px; font-weight:600;
+  border:2px solid var(--border); border-radius:var(--r14); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:all .15s;
+}
+.btn-print:hover { border-color:#94A3B8; color:var(--txt); }
+.btn-reset {
+  width:100%; padding:16px 24px;
+  background:#fff; color:var(--txt2); font-size:16px; font-weight:600;
+  border:2px solid var(--border); border-radius:var(--r14); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:all .15s;
+}
+.btn-reset:hover { border-color:#94A3B8; color:var(--txt); }
+.foot { text-align:center; font-size:12px; color:var(--txt3); padding:0 16px 12px; line-height:1.7; }
+@media print {
+  .no-print { display:none!important; }
+  body { background:#fff; }
+  .hdr { padding-bottom:38px; }
+  .hdr::after { display:none; }
+  .card,.rhero { box-shadow:none; border:1px solid #ddd; }
+}
+@media(max-width:420px) {
+  .rh-val { font-size:64px; }
+  .hdr h1 { font-size:22px; }
+  .rh-sval { font-size:15px; }
+  .card { padding:20px 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+
+  <!-- Particle canvas -->
+  <canvas id="s-cvs"></canvas>
+
+  <!-- Aurora atmosphere -->
+  <div class="s-au s-au-1"></div>
+  <div class="s-au s-au-2"></div>
+  <div class="s-au s-au-3"></div>
+  <div class="s-au s-au-4"></div>
+
+  <!-- Orbital token scene (JS-populated) -->
+  <div class="s-scene" id="s-scene"></div>
+
+  <!-- Core energy system -->
+  <div class="s-core">
+    <div class="s-bloom"></div>
+    <div class="s-halo"></div>
+    <div class="s-er s-er1"></div>
+    <div class="s-er s-er2"></div>
+    <div class="s-er s-er3"></div>
+    <div class="s-sph">
+      <!-- House icon (gas billing residence) -->
+      <svg class="s-icon" width="42" height="42" viewBox="0 0 24 24" fill="none">
+        <path d="M3 12L12 3L21 12V20C21 20.5523 20.5523 21 20 21H15V16H9V21H4C3.44772 21 3 20.5523 3 20V12Z"
+          fill="rgba(255,255,255,.93)"/>
+        <!-- Gas flame accent -->
+        <path d="M12 10 C12 10 10.5 11.5 11 13 C11.3 13.9 12 14 12 14 C12 14 13 13.5 13 12.5 C13 11.5 12 10 12 10Z"
+          fill="rgba(251,191,36,.9)"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Branding -->
+  <div class="s-brand">
+    <div class="s-name">ঠিকানা</div>
+    <div class="s-sub">গ্যাস বিল ক্যালকুলেটর</div>
+  </div>
+
+  <!-- Progress strip -->
+  <div class="s-strip"><div class="s-strip-bar"></div></div>
+
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="logo">🔥</div>
+  <h1>ঠিকানা গ্যাস বিল ক্যালকুলেটর</h1>
+  <p>ঠিকানা, ৮২২-পশ্চীম কাজীপাড়া &nbsp;·&nbsp; বাংলাদেশ</p>
+</header>
+
+<div class="wrap">
+
+  <div class="card no-print" id="inputCard">
+    <div class="ctitle">
+      <div class="ctico">📋</div>
+      <div class="cttx">
+<h3 style="color:#1D4ED8;">এই মাসের পাঠ্যতালিকায় প্রবেশ করুন</h3>
+        <small>Fill 3 fields below, then press Calculate</small>
+      </div>
+    </div>
+    <div class="field">
+      <div class="flabel">
+        <span class="flabel-txt">📊 &nbsp;মোট ব্যবহৃত গ্যাস</span>
+      </div>
+      <input type="number" id="fUsed" class="finput" placeholder="e.g.  65.087" step="0.001" min="0" inputmode="decimal">
+      <div class="fhint">ℹ️&nbsp; Read from your gas meter — in cubic metres (m³)</div>
+    </div>
+    <div class="field">
+      <div class="flabel">
+        <span class="flabel-txt">💰 &nbsp;
+প্রতি সিলিন্ডারের খরচ</span>
+      </div>
+      <input type="number" id="fCyl" class="finput" placeholder="e.g.  5800" step="1" min="0" inputmode="numeric">
+      <div class="fhint">ℹ️&nbsp; In Bangladeshi Taka (BDT) &nbsp;·&nbsp; 1 cylinder = 14 m³</div>
+    </div>
+    <div class="field">
+      <div class="flabel">
+        <span class="flabel-txt">👷 &nbsp; লেবার ও ডেলিভারি টিপস</span>
+        <span class="ftag">Default: 100 Tk</span>
+      </div>
+      <input type="number" id="fLabour" class="finput" placeholder="100" step="1" min="0" value="100" inputmode="numeric">
+      <div class="fhint">ℹ️&nbsp; Tip for gas delivery workers (BDT)</div>
+    </div>
+    <div class="err" id="errBox">
+      <span>⚠️</span><span id="errTxt"></span>
+    </div>
+    <button class="btn-calc" onclick="runCalc()">🧮 &nbsp; গ্যাস বিল গণনা </button>
+  </div>
+
+  <div class="results" id="resultsSection">
+    <div class="rhero">
+      <div class="rh-lbl">Per Unit Rate</div>
+      <div class="rh-val" id="rateDisplay">—</div>
+      <div class="rh-unit">Taka per cubic metre (m³)</div>
+      <div class="rh-stats">
+        <div class="rh-stat"><div class="rh-sval" id="statUsed">—</div><div class="rh-slbl">m³ Used</div></div>
+        <div class="rh-stat"><div class="rh-sval" id="statCyl">—</div><div class="rh-slbl">Cylinders</div></div>
+        <div class="rh-stat"><div class="rh-sval" id="statTotal">—</div><div class="rh-slbl">Total (Tk)</div></div>
+      </div>
+    </div>
+    <button id="toggleSteps" onclick="toggleBreakdown()" style="
+      width:100%; margin-bottom:14px; padding:16px 24px;
+      background:#fff; color:#1D4ED8; font-size:16px; font-weight:700;
+      border:2px solid #1D4ED8; border-radius:20px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      transition:all .2s;
+    ">
+      📐 &nbsp; Show Step-by-Step Breakdown &nbsp; ▾
+    </button>
+
+    <div class="card" id="stepsCard" style="display:none;">
+      <div class="ctitle">
+        <div class="ctico">📐</div>
+        <div class="cttx"><h3>Step-by-Step Breakdown</h3><small>Each value ceiling-rounded before the next step</small></div>
+      </div>
+      <ul class="steps" id="stepsList"></ul>
+    </div>
+    <div class="card">
+      <div class="ctitle">
+        <div class="ctico">🧾</div>
+        <div class="cttx"><h3>প্রিন্টযোগ্য বিল রসিদ
+</h3><small>প্রিন্ট বা রেকর্ড হিসাবে শেয়ার করার জন্য প্রস্তুত।</small></div>
+      </div>
+      <div class="rcpt" id="receipt"></div>
+      <button class="btn-print no-print" onclick="window.print()">🖨️ &nbsp; প্রিন্ট রসিদ</button>
+    </div>
+    <button class="btn-reset no-print" onclick="resetAll()">↩ &nbsp; নতুন হিসাবে</button>
+  </div>
+
+  <div class="foot no-print">
+    Bangladesh<br>
+    &copy; <span id="copy-year"></span> Ehsanul Siddiq &amp; Lazina Siddiq. All rights reserved.
+  </div>
+
+</div>
+
+<script>
+
+  function toggleBreakdown() {
+    const card = document.getElementById('stepsCard');
+    const btn  = document.getElementById('toggleSteps');
+    const open = card.style.display === 'block';
+    card.style.display = open ? 'none' : 'block';
+    btn.innerHTML = open
+      ? '📐 &nbsp; Show Step-by-Step Breakdown &nbsp; ▾'
+      : '📐 &nbsp; Hide Step-by-Step Breakdown &nbsp; ▴';
+    btn.style.background = open ? '#fff' : '#EEF2FF';
+  }
+
+ document.querySelectorAll('input[type="number"]').forEach(input => {
+  input.addEventListener('wheel', e => {
+    e.target.blur();
+  });
+});
+
+  (function () {
+'use strict';
+
+/* ─────────────────────────────────────────────────────
+   TIMING
+───────────────────────────────────────────────────── */
+const SPLASH_MS  = 3500;   // hold time before fade
+const FADE_MS    = 1500;    // fade-out duration
+
+/* ─────────────────────────────────────────────────────
+   ORBIT DEFINITIONS
+   r   = radius (px @ 900px min-viewport, scaled below)
+   spd = angular speed rad/s  (−ve = counter-clockwise)
+   tx  = tiltX in radians — tilts plane around X axis
+   ty  = tiltY in radians — tilts plane around Y axis
+───────────────────────────────────────────────────── */
+const ORBITS = [
+  { r: 118, spd:  0.82, tx:  1.22, ty:  0.18 },  // A inner  – near-flat steep tilt
+  { r: 174, spd: -0.51, tx: -0.88, ty:  0.56 },  // B second – opposite tilt
+  { r: 234, spd:  0.34, tx:  0.53, ty:  0.28 },  // C mid
+  { r: 298, spd: -0.21, tx: -0.38, ty:  0.72 },  // D outer
+  { r: 368, spd:  0.14, tx:  0.94, ty: -0.20 },  // E far outer
+];
+
+/* ─────────────────────────────────────────────────────
+   TOKEN DEFINITIONS
+   t   = display text (gas-billing universe)
+   orb = orbit index 0–4
+   ph  = start phase (radians)
+   col = [R,G,B] base tint
+───────────────────────────────────────────────────── */
+const TOKENS = [
+  // ── Orbit A  (inner symbols) ──────────────────────
+  { t: '+',          orb: 0, ph: 0,            col: [147, 197, 253] },
+  { t: '−',          orb: 0, ph: Math.PI * .5, col: [196, 181, 253] },
+  { t: '×',          orb: 0, ph: Math.PI,      col: [147, 197, 253] },
+  { t: '÷',          orb: 0, ph: Math.PI * 1.5,col: [196, 181, 253] },
+
+  // ── Orbit B  (units & operators) ─────────────────
+  { t: 'm³',         orb: 1, ph: 0,    col: [103, 232, 249] },
+  { t: 'Tk',         orb: 1, ph: 1.05, col: [134, 239, 172] },
+  { t: '%',          orb: 1, ph: 2.10, col: [103, 232, 249] },
+  { t: '≈',          orb: 1, ph: 3.15, col: [196, 181, 253] },
+  { t: 'Tk/m³',      orb: 1, ph: 4.20, col: [147, 197, 253] },
+  { t: '=',          orb: 1, ph: 5.25, col: [253, 186, 116] },
+
+  // ── Orbit C  (values & labels) ───────────────────
+  { t: '14 m³',      orb: 2, ph: 0.30, col: [147, 197, 253] },
+  { t: '5800 Tk',    orb: 2, ph: 1.35, col: [134, 239, 172] },
+  { t: '100 Tk',     orb: 2, ph: 2.40, col: [103, 232, 249] },
+  { t: 'Rate',       orb: 2, ph: 3.50, col: [196, 181, 253] },
+  { t: 'Usage',      orb: 2, ph: 4.60, col: [253, 186, 116] },
+  { t: 'Total',      orb: 2, ph: 5.70, col: [134, 239, 172] },
+
+  // ── Orbit D  (billing formulas) ──────────────────
+  { t: '65.087 ÷ 14',     orb: 3, ph: 0.60, col: [103, 232, 249] },
+  { t: '4.7 × 5800',      orb: 3, ph: 1.85, col: [147, 197, 253] },
+  { t: '27300 + 100',     orb: 3, ph: 3.10, col: [196, 181, 253] },
+  { t: 'Bill',            orb: 3, ph: 4.35, col: [253, 186, 116] },
+  { t: 'Cylinder × Cost', orb: 3, ph: 5.50, col: [134, 239, 172] },
+  { t: '27,400 Tk',       orb: 3, ph: 0.10, col: [147, 197, 253] },
+
+  // ── Orbit E  (full expressions) ──────────────────
+  { t: 'Gas + Labour',      orb: 4, ph: 0.90, col: [196, 181, 253] },
+  { t: '27400 ÷ 65.087',    orb: 4, ph: 2.50, col: [103, 232, 249] },
+  { t: 'Total = 27,400',    orb: 4, ph: 4.20, col: [134, 239, 172] },
+  { t: 'Rate = 420 Tk/m³',  orb: 4, ph: 5.80, col: [147, 197, 253] },
+];
+
+/* ─────────────────────────────────────────────────────
+   RESPONSIVE ORBIT SCALING
+   Scales orbits to the smaller viewport dimension so
+   animation is beautiful on any screen size.
+───────────────────────────────────────────────────── */
+const VP      = Math.min(window.innerWidth, window.innerHeight);
+const O_SCALE = Math.max(.44, VP / 900);
+const ORB     = ORBITS.map(o => ({ ...o, r: o.r * O_SCALE }));
+
+/* ─────────────────────────────────────────────────────
+   BUILD TOKEN DOM ELEMENTS
+───────────────────────────────────────────────────── */
+const scene = document.getElementById('s-scene');
+const ELS   = TOKENS.map((tk, i) => {
+  const el = document.createElement('div');
+  el.className  = 's-tok';
+  el.textContent = tk.t;
+
+  // Base font size: larger for inner orbits (focal emphasis)
+  el.style.fontSize = Math.max(9, 13.5 - tk.orb * 1.1) + 'px';
+
+  scene.appendChild(el);
+  return {
+    el,
+    tk,
+    delay: .36 + i * .028,   // staggered entry (seconds)
+  };
+});
+
+/* ─────────────────────────────────────────────────────
+   PARTICLE SYSTEM  (floating cosmic dust)
+───────────────────────────────────────────────────── */
+const cvs = document.getElementById('s-cvs');
+const ctx = cvs.getContext('2d');
+
+function resize() {
+  cvs.width  = window.innerWidth;
+  cvs.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const PARTS = Array.from({ length: 72 }, () => ({
+  x:  Math.random() * window.innerWidth,
+  y:  Math.random() * window.innerHeight,
+  r:  Math.random() * 1.5 + .3,
+  vx: (Math.random() - .5) * .15,
+  vy: (Math.random() - .5) * .15,
+  a:  Math.random() * .42 + .06,
+}));
+
+/* ─────────────────────────────────────────────────────
+   3D PROJECTION  (RotateX then RotateY)
+   Returns screen {x, y} and depth {z} for a token
+   placed on an XY-plane circle, orbit O, at angle θ.
+───────────────────────────────────────────────────── */
+function project(orb, angle) {
+  const o   = ORB[orb];
+  const cA  = Math.cos(angle), sA = Math.sin(angle);
+
+  // Point on XY plane circle
+  const px = o.r * cA;
+  const py = o.r * sA;
+
+  // Rotate around X axis by o.tx
+  const cX  = Math.cos(o.tx), sX = Math.sin(o.tx);
+  const rx  = px;
+  const ry  = py * cX;
+  const rz  = py * sX;
+
+  // Rotate around Y axis by o.ty
+  const cY  = Math.cos(o.ty), sY = Math.sin(o.ty);
+  const sx  = rx * cY + rz * sY;
+  const sy  = ry;
+  const sz  = -rx * sY + rz * cY;
+
+  return { x: sx, y: sy, z: sz };
+}
+
+/* ─────────────────────────────────────────────────────
+   MAIN ANIMATION LOOP
+───────────────────────────────────────────────────── */
+let t0 = null;
+const TAU = Math.PI * 2;
+
+function frame(ts) {
+  if (!t0) t0 = ts;
+  const elapsed = ts - t0;
+  const t       = elapsed * .001;           // seconds
+
+  /* ── Particles ── */
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  const pA = Math.min(1, t / 1.1);         // fade-in particles
+  PARTS.forEach(p => {
+    p.x = (p.x + p.vx + cvs.width)  % cvs.width;
+    p.y = (p.y + p.vy + cvs.height) % cvs.height;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, TAU);
+    ctx.fillStyle = `rgba(147,197,253,${(p.a * pA).toFixed(2)})`;
+    ctx.fill();
+  });
+
+  /* ── Convergence factor ──
+     After 2.0s the tokens gently orbit inward,
+     intensifying the scene around the core.       */
+  const converge  = Math.max(0, Math.min(1, (t - 2.05) / 1.18));
+  const rFactor   = 1 - converge * .52;    // orbit radius shrinks to ~48%
+  const glowBoost = 1 + converge * .55;    // tokens glow brighter on converge
+
+  /* ── Orbital Tokens ── */
+  ELS.forEach(({ el, tk, delay }) => {
+    const o   = ORB[tk.orb];
+    const ang = tk.ph + t * o.spd;
+    const { x, y, z } = project(tk.orb, ang);
+
+    // Depth normalised: -1 (far back) → +1 (front)
+    const zn   = z / (o.r + .001);
+
+    // Staggered entry (each token reveals sequentially)
+    const entry = Math.min(1, Math.max(0, (t - delay) / .48));
+
+    // Scale – larger when near camera
+    const scale  = (.76 + zn * .44) * (1 + converge * .12);
+
+    // Opacity – dim when behind, bright when in front
+    const opBase = (.24 + zn * .52) * entry * glowBoost;
+    const opacity = Math.max(0, Math.min(1, opBase));
+
+    // Depth blur – subtle blur for tokens deep behind centre
+    const blurAmt = zn < -.26 ? ((-zn - .26) * 2.6).toFixed(1) : null;
+
+    // Colour with depth-driven brightness
+    const [r, g, b] = tk.col;
+    const br        = .58 + zn * .42;
+    const glow      = Math.max(0, zn * .58 * glowBoost);
+
+    // ── Apply to DOM ──
+    el.style.transform  = `translate(calc(-50% + ${(x * rFactor).toFixed(1)}px), calc(-50% + ${(y * rFactor).toFixed(1)}px)) scale(${scale.toFixed(3)})`;
+    el.style.opacity    = opacity.toFixed(3);
+    el.style.zIndex     = Math.round(z + 1000);
+    el.style.color      = `rgb(${Math.round(r*br)},${Math.round(g*br)},${Math.round(b*br)})`;
+    el.style.textShadow = glow > .09
+      ? `0 0 ${(5 + glow * 12).toFixed(0)}px rgba(${r},${g},${b},${glow.toFixed(2)})`
+      : 'none';
+    el.style.borderColor = glow > .15
+      ? `rgba(${r},${g},${b},${(glow * .55).toFixed(2)})`
+      : 'rgba(255,255,255,.09)';
+    el.style.filter     = blurAmt ? `blur(${blurAmt}px)` : '';
+  });
+
+  /* ── Fade Out ── */
+  if (elapsed > SPLASH_MS) {
+    const p  = Math.min(1, (elapsed - SPLASH_MS) / FADE_MS);
+    const sp = document.getElementById('splash');
+    if (sp) {
+      sp.style.opacity = (1 - p).toFixed(3);
+      if (p >= 1) { sp.remove(); return; }
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+
+}());
+
+  document.getElementById('copy-year').textContent = new Date().getFullYear();
+
+  function ceil1(x) {
+    const n = parseFloat(x.toFixed(10));
+    return Math.ceil(n * 10 - 1e-9) / 10;
+  }
+  function fmt1(n)   { return n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}); }
+  function fmtInt(n) { return Math.round(n).toLocaleString('en-US'); }
+
+  function countUp(id, target, ms) {
+    const el = document.getElementById(id);
+    const t0 = performance.now();
+    (function tick(t) {
+      const p    = Math.min((t - t0) / ms, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(ease * target).toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(tick);
+    })(performance.now());
+  }
+
+  function runCalc() {
+    const rawUsed = parseFloat(document.getElementById('fUsed').value);
+    const rawCyl  = parseFloat(document.getElementById('fCyl').value);
+    const labStr  = document.getElementById('fLabour').value.trim();
+    const labour  = labStr === '' ? 100 : parseFloat(labStr);
+
+    const errBox = document.getElementById('errBox');
+    const errTxt = document.getElementById('errTxt');
+    errBox.classList.remove('on');
+
+    const boom = (msg, focId) => {
+      errTxt.textContent = msg;
+      errBox.classList.add('on');
+      if (focId) document.getElementById(focId).focus();
+    };
+
+    if (!rawUsed || rawUsed <= 0)  { boom('Please enter total gas consumed (must be greater than 0).', 'fUsed');   return; }
+    if (!rawCyl  || rawCyl  <= 0)  { boom('Please enter cost per cylinder (must be greater than 0).',  'fCyl');    return; }
+    if (isNaN(labour) || labour<0) { boom('Labour tips cannot be negative.',                            'fLabour'); return; }
+
+    const cylRaw     = rawUsed / 14;
+    const cylR       = ceil1(cylRaw);
+    const gasCostRaw = cylR * rawCyl;
+    const gasCostR   = ceil1(gasCostRaw);
+    const totalRaw   = gasCostR + labour;
+    const totalR     = ceil1(totalRaw);
+    const rateRaw    = totalR / rawUsed;
+    const rate       = Math.round(rateRaw);
+
+    countUp('rateDisplay', rate, 900);
+    document.getElementById('statUsed').textContent  = rawUsed;
+    document.getElementById('statCyl').textContent   = fmt1(cylR);
+    document.getElementById('statTotal').textContent = fmtInt(totalR);
+
+    const steps = [
+      { label:'Step 1 — Cylinders Used',  expr:`${rawUsed} ÷ 14 = ${cylRaw.toFixed(6)}...\n`, res:`${fmt1(cylR)} cylinders`, fin:false },
+      { label:'Step 2 — Total Gas Cost(Only gas cost)',        expr:`${fmt1(cylR)} cyl × ${fmtInt(rawCyl)} Tk = ${gasCostRaw.toFixed(4)}...\n`, res:`${fmt1(gasCostR)} Tk`, fin:false },
+      { label:'Step 3 — Total Cost(With labour cost)',      expr:`${fmt1(gasCostR)} (gas) + ${fmtInt(labour)} (labour) = ${totalRaw.toFixed(4)}...\n`, res:`${fmt1(totalR)} Tk`, fin:false },
+      { label:'Step 4 — Per Unit Rate',   expr:`${fmt1(totalR)} ÷ ${rawUsed} = ${rateRaw.toFixed(6)}...\n≈ Round to nearest whole Taka`, res:`${rate.toLocaleString('en-US')} Tk / m³`, fin:true }
+    ];
+
+    document.getElementById('stepsList').innerHTML = steps.map((s,i) => `
+      <li class="step">
+        <div class="snum${s.fin?' fin':''}">${i+1}</div>
+        <div class="sbody">
+          <div class="slbl">${s.label}</div>
+          <pre class="sexpr">${s.expr}</pre>
+          <div class="sres${s.fin?' green':''}">→ ${s.res}</div>
+        </div>
+      </li>`).join('');
+
+    const now   = new Date();
+    const month = now.toLocaleString('en-US',{month:'long',year:'numeric'}).toUpperCase();
+    document.getElementById('receipt').innerHTML = `
+      <div class="rcpt-head">━━━ গ্যাস বিল — ${month} ━━━</div>
+      <div class="rrow"><span>মোট গ্যাস ব্যবহার</span><span>${rawUsed} m³</span></div>
+      <div class="rrow"><span>সিলিন্ডার ব্যবহার</span><span>${fmt1(cylR)}</span></div>
+      <div class="rrow"><span>প্রতি সিলিন্ডারের দাম</span><span>${fmtInt(rawCyl)} টাকা</span></div>
+      <div class="rrow"><span>গ্যাস খরচ</span><span>${fmt1(gasCostR)} টাকা</span></div>
+      <div class="rrow"><span>শ্রমিক বকশিশ</span><span>${fmtInt(labour)} টাকা</span></div>
+      <div class="rrow bold"><span>মোট পরিশোধযোগ্য</span><span>${fmt1(totalR)} টাকা</span></div>
+      <div class="rrow grn"><span>প্রতি ইউনিট রেট</span><span>${rate.toLocaleString('en-US')} টাকা/m³</span></div>`;
+
+    const res = document.getElementById('resultsSection');
+    res.classList.add('on');
+    setTimeout(() => res.scrollIntoView({behavior:'smooth',block:'start'}), 80);
+  }
+
+  function resetAll() {
+    document.getElementById('resultsSection').classList.remove('on');
+    document.getElementById('fUsed').value   = '';
+    document.getElementById('fCyl').value    = '';
+    document.getElementById('fLabour').value = '100';
+    document.getElementById('errBox').classList.remove('on');
+    window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(() => document.getElementById('fUsed').focus(), 600);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !document.getElementById('resultsSection').classList.contains('on')) runCalc();
+  });
+</script>
+</body>
+</html>
